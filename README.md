@@ -1,112 +1,40 @@
-# Block Destructive Commands
+# claude-rm-rf — archived
 
-A Claude Code hook that blocks destructive file deletion commands and directs users to use `trash` instead. This ensures deleted files can be recovered from the system trash.
+> **This repo is archived.** The hook has moved into [`zcaceres/skills`](https://github.com/zcaceres/skills)
+> as the `safety-rm-rf-guard` skill, with pre-built binaries (no `bun` runtime
+> dependency on the host) and a self-wiring install script.
 
-> **Note:** This is a best-effort attempt to catch common destructive patterns, not a comprehensive security barrier. There will always be edge cases and creative ways to delete files that aren't covered. Use this as one layer of defense, not the only one.
+## New home
 
-## Blocked Patterns
+- **Skill:** [`zcaceres/skills/skills/safety-rm-rf-guard`](https://github.com/zcaceres/skills/tree/main/skills/safety-rm-rf-guard)
+- **Install:**
+  ```sh
+  npx skills add zcaceres/skills -s safety-rm-rf-guard -g
+  ~/.claude/skills/safety-rm-rf-guard/scripts/install.sh
+  ```
+- The second step wires the PreToolUse:Bash hook into `~/.claude/settings.json`
+  with a timestamped backup. Idempotent — re-running is a no-op.
 
-**Direct commands:**
-- `rm`, `shred`, `unlink`
+## Why the move
 
-**Path variants:**
-- `/bin/rm`, `/usr/bin/rm`, `./rm`
+This repo shipped a TypeScript hook that required `bun` on every host and a
+manual settings.json patch. The skills-repo version:
 
-**Bypass attempts:**
-- `command rm`, `env rm`, `\rm`
-- `sudo rm`, `xargs rm`
+- Ships pre-built binaries per OS/arch in `scripts/bin/`, dispatched by
+  `scripts/run.sh` — no `bun` install required for end users.
+- Bundles a `scripts/install.sh` that handles the settings.json wiring
+  idempotently with backups.
+- Lives next to the other safety hooks (`safety-git-reset-guard`,
+  `safety-dotenv-guard`, `safety-op-creds`) for one consistent install path.
 
-**Subshell execution:**
-- `sh -c "rm ..."`, `bash -c "rm ..."`, `zsh -c "rm ..."`
+The same caveat applies: this is one layer of defense, not a sandbox.
 
-**Find commands:**
-- `find . -delete`
-- `find . -exec rm {} \;`
+## Migrating from this repo
 
-## Allowed Commands
+If you previously wired the hook from `/path/to/claude-rm-rf/src/index.ts`:
 
-- `git rm` (tracked by git, recoverable)
-- `echo 'rm test'` (quoted strings are safe)
-- All other commands
+1. Remove that entry from `.claude/settings.json` (it's a one-line PreToolUse
+   command hook). Keep a backup first.
+2. Run the two install commands above.
 
-## Installation
-
-### 1. Install Bun
-
-```bash
-curl -fsSL https://bun.sh/install | bash
-```
-
-### 2. Install the trash CLI
-
-```bash
-# macOS
-brew install trash
-
-# Linux / npm (cross-platform)
-npm install -g trash-cli
-```
-
-### 3. Clone and install
-
-```bash
-git clone <repo-url>
-cd claude-rm-rf
-bun install
-```
-
-### 4. Configure Claude Code
-
-Add to your `.claude/settings.json` or `.claude/settings.local.json`:
-
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bun run /path/to/claude-rm-rf/src/index.ts"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-Replace `/path/to/claude-rm-rf` with the actual path, or use `$CLAUDE_PROJECT_DIR` if installing per-project.
-
-## Development
-
-```bash
-# Run tests (34 test cases)
-bun test
-
-# Build standalone executable (optional, ~60MB)
-bun run build
-```
-
-## How It Works
-
-The hook runs on every `Bash` tool call via the `PreToolUse` event:
-
-1. Parses JSON input from Claude Code (stdin)
-2. Strips quoted strings to avoid false positives
-3. Checks for destructive patterns
-4. Returns exit code 2 with error message if blocked
-5. Returns exit code 0 to allow the command
-
-### Pattern Detection
-
-The hook detects destructive commands:
-- At the start of a command or after shell operators (`&&`, `||`, `;`, `|`, `$(`, `` ` ``)
-- Via absolute/relative paths (`/bin/rm`, `./rm`)
-- Via shell builtins (`command rm`, `env rm`, `\rm`)
-- Via privilege escalation (`sudo rm`, `xargs rm`)
-- Via subshells (`sh -c`, `bash -c`, `zsh -c`)
-- Via find (`-delete`, `-exec rm`)
-
-Quoted strings are stripped first, so `echo 'rm file'` and `git commit -m "rm old"` are allowed.
+The skills-repo install drops a pointer into the same `PreToolUse:Bash` slot.
