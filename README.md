@@ -1,5 +1,10 @@
 # claude-rm-rf — archived
 
+> [!IMPORTANT]
+> **Moved to the skills collection:** [`zcaceres/skills`](https://github.com/zcaceres/skills)
+>
+> New home: [`skills/safety-rm-rf-guard`](https://github.com/zcaceres/skills/tree/main/skills/safety-rm-rf-guard)
+
 > **This repo is archived.** The hook has moved into [`zcaceres/skills`](https://github.com/zcaceres/skills)
 > as the `safety-rm-rf-guard` skill, with pre-built binaries (no `bun` runtime
 > dependency on the host) and a self-wiring install script.
